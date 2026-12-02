@@ -1,0 +1,197 @@
+{
+  "name": "Approved Replies Sender",
+  "nodes": [
+    {
+      "id": "592f47ea-d745-4d7d-a82e-ab991d07c2c5",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "88733067-4eab-401a-88f6-982c165ec1b0",
+      "name": "Get approved leads",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": false,
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "approved"
+            }
+          ]
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "c565fe2f-f9c3-401e-a73a-5e018350bd31",
+      "name": "Send AI reply (email)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "parameters": {
+        "fromEmail": "Your Name <you@example.com>",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $json.reply_subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.reply_draft }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "34db81e8-a910-486d-b674-73b77a2dee0b",
+      "name": "Mark as replied",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const rec = $('Get approved leads').item.json;\nreturn { lead_id: rec.lead_id, status: 'replied_after_approval', updated_at: new Date().toISOString() };"
+      }
+    },
+    {
+      "id": "a819898e-98b3-49af-99fa-8b336d80469f",
+      "name": "CRM update status",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.lead_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "42fd77bd-81d9-44f6-b3a5-ea552327d7ca",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -200
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 160,
+        "content": "## Human-approval queue\nA reviewer sets status = approved on a hot lead in the Leads CRM table.\nEvery minute this workflow sends the AI-drafted reply and marks the lead replied_after_approval.\nNo execution sits waiting, and approvals survive restarts."
+      }
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Get approved leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get approved leads": {
+      "main": [
+        [
+          {
+            "node": "Send AI reply (email)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send AI reply (email)": {
+      "main": [
+        [
+          {
+            "node": "Mark as replied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as replied": {
+      "main": [
+        [
+          {
+            "node": "CRM update status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

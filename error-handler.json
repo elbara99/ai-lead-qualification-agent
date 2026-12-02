@@ -14,7 +14,7 @@
     },
     {
       "parameters": {
-        "chatId": "PASTE_YOUR_TELEGRAM_CHAT_ID",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
         "text": "=🚨 n8n failure\nWorkflow: {{ $json.workflow.name }}\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nExecution: {{ $json.execution.url }}",
         "additionalFields": {
           "appendAttribution": false
@@ -28,7 +28,13 @@
         240,
         0
       ],
-      "webhookId": "78b10196-3249-46e9-8f8b-c87506744da1"
+      "webhookId": "78b10196-3249-46e9-8f8b-c87506744da1",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
     }
   ],
   "connections": {
@@ -44,7 +50,6 @@
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1"
   },
